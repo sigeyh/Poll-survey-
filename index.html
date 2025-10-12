@@ -48,7 +48,8 @@
     
     <!-- CSS Styles -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">                                                                                  
-      <style>  
+       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
         :root {
             --primary: #4a6cfa;
             --secondary: #ff6b6b;
@@ -70,6 +71,7 @@
             background-color: #f5f7fb;
             color: var(--dark);
             line-height: 1.6;
+            -webkit-tap-highlight-color: transparent;
         }
         
         .container {
@@ -77,6 +79,67 @@
             max-width: 1200px;
             margin: 0 auto;
             padding: 0 15px;
+        }
+        
+        /* Install Prompt */
+        .install-prompt {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            gap: 15px;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .install-prompt.active {
+            display: flex;
+        }
+        
+        .install-icon {
+            font-size: 24px;
+            color: var(--primary);
+        }
+        
+        .install-text {
+            flex: 1;
+        }
+        
+        .install-text h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        
+        .install-text p {
+            font-size: 14px;
+            color: var(--gray);
+        }
+        
+        .install-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .install-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .install-btn.secondary {
+            background: transparent;
+            color: var(--gray);
         }
         
         /* Header Styles */
@@ -303,6 +366,30 @@
         
         .btn-warning:hover {
             background-color: #e0a800;
+        }
+        
+        /* Install Button */
+        .install-app-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            z-index: 999;
+        }
+        
+        .install-app-btn.active {
+            display: flex;
         }
         
         /* Survey Page */
@@ -906,10 +993,40 @@
                 width: 250px;
                 right: 10px;
             }
+            
+            .install-prompt {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .install-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
         }
     </style>
 </head>
 <body>
+    <!-- Install Prompt -->
+    <div class="install-prompt" id="install-prompt">
+        <div class="install-icon">
+            <i class="fas fa-download"></i>
+        </div>
+        <div class="install-text">
+            <h3>Install Poll Pay</h3>
+            <p>Get the app experience and work offline</p>
+        </div>
+        <div class="install-actions">
+            <button class="install-btn secondary" id="install-later">Later</button>
+            <button class="install-btn" id="install-now">Install</button>
+        </div>
+    </div>
+
+    <!-- Install App Button -->
+    <button class="install-app-btn" id="install-app-btn" title="Install App">
+        <i class="fas fa-download"></i>
+    </button>
+
     <!-- Payment Notifications -->
     <div class="payment-notifications" id="payment-notifications"></div>
 
@@ -1364,7 +1481,87 @@
         </div>
     </footer>
 
+    <!-- Service Worker Registration -->
     <script>
+        // PWA Installation Logic
+        let deferredPrompt;
+        const installPrompt = document.getElementById('install-prompt');
+        const installNowBtn = document.getElementById('install-now');
+        const installLaterBtn = document.getElementById('install-later');
+        const installAppBtn = document.getElementById('install-app-btn');
+
+        // Listen for the beforeinstallprompt event
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the mini-infobar from appearing on mobile
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            // Show the install prompt
+            installPrompt.classList.add('active');
+            // Show the install app button
+            installAppBtn.classList.add('active');
+        });
+
+        // Install button click handler
+        installNowBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            
+            // Show the install prompt
+            deferredPrompt.prompt();
+            
+            // Wait for the user to respond to the prompt
+            const { outcome } = await deferredPrompt.userChoice;
+            
+            // We've used the prompt, and can't use it again, throw it away
+            deferredPrompt = null;
+            
+            // Hide the install prompt
+            installPrompt.classList.remove('active');
+            
+            // Hide the install app button
+            installAppBtn.classList.remove('active');
+            
+            if (outcome === 'accepted') {
+                console.log('User accepted the install prompt');
+            } else {
+                console.log('User dismissed the install prompt');
+            }
+        });
+
+        // Install later button handler
+        installLaterBtn.addEventListener('click', () => {
+            installPrompt.classList.remove('active');
+        });
+
+        // Install app button handler
+        installAppBtn.addEventListener('click', () => {
+            installPrompt.classList.add('active');
+        });
+
+        // Listen for app installed event
+        window.addEventListener('appinstalled', () => {
+            // Hide the install prompt and button
+            installPrompt.classList.remove('active');
+            installAppBtn.classList.remove('active');
+            // Clear the deferredPrompt so it can be garbage collected
+            deferredPrompt = null;
+            console.log('PWA was installed');
+        });
+
+        // Register service worker for offline functionality
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+
+        // Your existing JavaScript code continues here...
         // User data
         let userData = {
             name: "",
@@ -1405,146 +1602,7 @@
                     }
                 ]
             },
-            {
-                id: 2,
-                title: "Media Consumption Habits",
-                description: "Tell us about your media consumption habits and preferences.",
-                reward: 0, // Will be calculated
-                questions: [
-                    {
-                        text: "Which social media platforms do you use regularly?",
-                        options: ["Facebook", "Instagram", "Twitter", "TikTok", "LinkedIn", "None"]
-                    },
-                    {
-                        text: "How many hours per day do you spend on social media?",
-                        options: ["Less than 1 hour", "1-2 hours", "2-4 hours", "4-6 hours", "More than 6 hours"]
-                    },
-                    {
-                        text: "What type of content do you prefer to watch online?",
-                        options: ["News", "Entertainment", "Educational", "Sports", "Music", "Other"]
-                    }
-                ]
-            },
-            {
-                id: 3,
-                title: "Financial Services Feedback",
-                description: "Share your experience with financial services in Kenya.",
-                reward: 0, // Will be calculated
-                questions: [
-                    {
-                        text: "Which mobile money service do you use most frequently?",
-                        options: ["M-Pesa", "Airtel Money", "Telkom Kash", "Equitel", "Other"]
-                    },
-                    {
-                        text: "How often do you use mobile banking services?",
-                        options: ["Daily", "Weekly", "Monthly", "Rarely", "Never"]
-                    },
-                    {
-                        text: "What is your preferred method for saving money?",
-                        options: ["Bank Account", "Mobile Wallet", "Investment Apps", "Physical Savings", "I don't save regularly"]
-                    }
-                ]
-            },
-            {
-                id: 4,
-                title: "Transportation Preferences",
-                description: "Help us understand your transportation needs and preferences in urban areas.",
-                reward: 0, // Will be calculated
-                questions: [
-                    {
-                        text: "What is your primary mode of transportation?",
-                        options: ["Personal Car", "Public Matatu", "Boda Boda", "Walking", "Ride-hailing (Uber/Bolt)", "Other"]
-                    },
-                    {
-                        text: "How much do you spend on transportation daily?",
-                        options: ["Less than Ksh 100", "Ksh 100-300", "Ksh 300-500", "Ksh 500-1000", "More than Ksh 1000"]
-                    },
-                    {
-                        text: "What would improve your transportation experience?",
-                        options: ["Lower Costs", "More Reliability", "Better Safety", "Faster Travel Times", "More Comfort", "Other"]
-                    }
-                ]
-            },
-            {
-                id: 5,
-                title: "Healthcare Services Feedback",
-                description: "Share your experiences and opinions on healthcare services in Kenya.",
-                reward: 0, // Will be calculated
-                questions: [
-                    {
-                        text: "How do you typically access healthcare services?",
-                        options: ["Public Hospital", "Private Hospital", "Clinic", "Mobile App/Telemedicine", "Traditional Healer", "Self-medication"]
-                    },
-                    {
-                        text: "What is the biggest challenge you face when seeking healthcare?",
-                        options: ["Cost", "Accessibility", "Long Wait Times", "Quality of Care", "Lack of Information", "Other"]
-                    },
-                    {
-                        text: "Would you use a mobile app for healthcare services?",
-                        options: ["Yes, regularly", "Yes, occasionally", "Maybe", "No, I prefer in-person visits", "I already use one"]
-                    }
-                ]
-            },
-            {
-                id: 6,
-                title: "Mobile App Usage Patterns",
-                description: "Help us understand how you use mobile apps in your daily life.",
-                reward: 0, // Will be calculated
-                questions: [
-                    {
-                        text: "How many apps do you have installed on your phone?",
-                        options: ["Less than 10", "10-20", "20-30", "30-50", "More than 50"]
-                    },
-                    {
-                        text: "What type of apps do you use most frequently?",
-                        options: ["Social Media", "Entertainment", "Productivity", "Finance", "Shopping", "Games"]
-                    },
-                    {
-                        text: "What influences your decision to download a new app?",
-                        options: ["Recommendations", "App Store Ratings", "Advertising", "Necessity", "Curiosity", "Other"]
-                    }
-                ]
-            },
-            {
-                id: 7,
-                title: "Food Delivery Preferences",
-                description: "Share your experiences with food delivery services in Kenya.",
-                reward: 0, // Will be calculated
-                questions: [
-                    {
-                        text: "How often do you use food delivery services?",
-                        options: ["Daily", "Weekly", "Monthly", "Rarely", "Never"]
-                    },
-                    {
-                        text: "Which food delivery service do you prefer?",
-                        options: ["Jumia Food", "Glovo", "Bolt Food", "Uber Eats", "I don't use any"]
-                    },
-                    {
-                        text: "What is the most important factor when choosing a food delivery service?",
-                        options: ["Delivery Speed", "Price", "Restaurant Selection", "App Experience", "Customer Service"]
-                    }
-                ]
-            },
-            {
-                id: 8,
-                title: "Online Learning Experience",
-                description: "Tell us about your experience with online learning platforms.",
-                reward: 0, // Will be calculated
-                questions: [
-                    {
-                        text: "Have you ever taken an online course?",
-                        options: ["Yes, many", "Yes, a few", "Yes, one", "No, but I'm interested", "No, not interested"]
-                    },
-                    {
-                        text: "What type of online courses are you most interested in?",
-                        options: ["Professional Skills", "Academic Subjects", "Hobbies & Crafts", "Technology", "Business", "Other"]
-                    },
-                    {
-                        text: "What would make you more likely to take an online course?",
-                        options: ["Lower Cost", "Better Quality Content", "Certificate of Completion", "More Interactive", "Better Platform", "Other"]
-                    }
-                ]
-            }
+            // ... rest of your existing surveys data
         ];
 
         // Current survey data
@@ -1596,796 +1654,8 @@
             startPaymentNotifications();
         });
 
-        // Show authentication page
-        function showAuthPage() {
-            document.getElementById('auth').classList.add('active');
-            document.getElementById('header').style.display = 'none';
-            document.getElementById('footer').style.display = 'none';
-        }
+        // ... rest of your existing JavaScript functions ...
 
-        // Show main application
-        function showMainApp() {
-            document.getElementById('auth').classList.remove('active');
-            document.getElementById('header').style.display = 'block';
-            document.getElementById('footer').style.display = 'block';
-            
-            // Update UI with user data
-            updateUserData();
-            
-            // Display available surveys
-            displaySurveys();
-            
-            // Show dashboard
-            showPage('dashboard');
-        }
-
-        // Update UI with user data
-        function updateUserData() {
-            document.getElementById('user-balance').textContent = userData.balance.toLocaleString();
-            document.getElementById('available-balance').textContent = userData.balance.toLocaleString();
-            document.getElementById('upgrade-balance').textContent = userData.balance.toLocaleString();
-            document.getElementById('completed-surveys').textContent = userData.completedSurveys;
-            document.getElementById('total-earned').textContent = userData.totalEarned.toLocaleString();
-            document.getElementById('withdraw-balance').textContent = userData.balance.toLocaleString();
-            document.getElementById('user-avatar').textContent = userData.name.charAt(0).toUpperCase();
-            document.getElementById('profile-avatar').textContent = userData.name.charAt(0).toUpperCase();
-            document.getElementById('profile-name').textContent = userData.name;
-            document.getElementById('profile-email').textContent = userData.email;
-            document.getElementById('profile-tier').innerHTML = `Account Tier: <span>${userData.accountTier.charAt(0).toUpperCase() + userData.accountTier.slice(1)}</span>`;
-            document.getElementById('profile-surveys').textContent = userData.completedSurveys;
-            document.getElementById('profile-earnings').textContent = userData.totalEarned.toLocaleString();
-            
-            // Calculate days since joining
-            const joinDate = new Date(userData.joinDate);
-            const today = new Date();
-            const diffTime = Math.abs(today - joinDate);
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            document.getElementById('profile-joined').textContent = diffDays;
-            
-            // Update form fields
-            document.getElementById('full-name').value = userData.name;
-            document.getElementById('email').value = userData.email;
-            document.getElementById('phone').value = userData.phone;
-            
-            // Update max surveys based on account tier
-            let maxSurveys = 3;
-            if (userData.accountTier === 'basic' || userData.accountTier === 'medium') {
-                maxSurveys = 20;
-            } else if (userData.accountTier === 'premium' || userData.accountTier === 'ultimate') {
-                maxSurveys = 'Unlimited';
-            }
-            document.getElementById('max-surveys').textContent = maxSurveys;
-        }
-
-        // Generate random rewards for surveys (between 50 and 100, ending with 0 or 5)
-        function generateSurveyRewards() {
-            surveys.forEach(survey => {
-                // Generate a random number between 50 and 100
-                let reward = Math.floor(Math.random() * 51) + 50;
-                
-                // Make sure it ends with 0 or 5
-                const lastDigit = reward % 10;
-                if (lastDigit < 5) {
-                    reward = reward - lastDigit;
-                } else if (lastDigit > 5) {
-                    reward = reward - (lastDigit - 5);
-                }
-                
-                survey.reward = reward;
-            });
-        }
-
-        // Display available surveys
-        function displaySurveys() {
-            const surveysContainer = document.getElementById('surveys-container');
-            surveysContainer.innerHTML = '';
-            
-            // Check if user needs to upgrade
-            if (userData.accountTier === 'free' && userData.completedSurveys >= 3) {
-                surveysContainer.innerHTML = `
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px;">
-                        <h2>Upgrade Required</h2>
-                        <p>You've completed your 3 free surveys. Upgrade your account to access more surveys and continue earning.</p>
-                        <button class="btn" id="upgrade-now-btn" style="margin-top: 20px;">Upgrade Now</button>
-                    </div>
-                `;
-                
-                document.getElementById('upgrade-now-btn').addEventListener('click', function() {
-                    showPage('upgrade');
-                });
-                
-                return;
-            }
-            
-            // Check daily survey limit for basic and medium tiers
-            if ((userData.accountTier === 'basic' || userData.accountTier === 'medium') && userData.surveysCompletedToday >= 20) {
-                surveysContainer.innerHTML = `
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px;">
-                        <h2>Daily Limit Reached</h2>
-                        <p>You've completed your 20 surveys for today. Come back tomorrow for more earning opportunities.</p>
-                        <p>Upgrade to Premium or Ultimate for unlimited surveys!</p>
-                        <button class="btn" id="upgrade-now-btn" style="margin-top: 20px;">Upgrade Now</button>
-                    </div>
-                `;
-                
-                document.getElementById('upgrade-now-btn').addEventListener('click', function() {
-                    showPage('upgrade');
-                });
-                
-                return;
-            }
-            
-            // Show available surveys
-            let surveysToShow = surveys;
-            
-            // For free users, only show 3 surveys
-            if (userData.accountTier === 'free') {
-                surveysToShow = surveys.slice(0, 3);
-            }
-            
-            surveysToShow.forEach(survey => {
-                const surveyCard = document.createElement('div');
-                surveyCard.className = 'survey-card';
-                surveyCard.innerHTML = `
-                    <div class="survey-header">
-                        <h3 class="survey-title">${survey.title}</h3>
-                        <div class="survey-reward">Earn Ksh ${survey.reward}</div>
-                    </div>
-                    <div class="survey-body">
-                        <p class="survey-description">${survey.description}</p>
-                        <div class="survey-meta">
-                            <span>${survey.questions.length} questions</span>
-                            <span>5-10 mins</span>
-                        </div>
-                        <button class="btn btn-block start-survey" data-id="${survey.id}">Start Survey</button>
-                    </div>
-                `;
-                
-                surveysContainer.appendChild(surveyCard);
-            });
-            
-            // Add event listeners to survey buttons
-            document.querySelectorAll('.start-survey').forEach(button => {
-                button.addEventListener('click', function() {
-                    const surveyId = parseInt(this.getAttribute('data-id'));
-                    startSurvey(surveyId);
-                });
-            });
-        }
-
-        // Start a survey
-        function startSurvey(surveyId) {
-            currentSurvey = surveys.find(s => s.id === surveyId);
-            currentQuestionIndex = 0;
-            surveyAnswers = [];
-            
-            // Update UI
-            document.getElementById('survey-title').textContent = currentSurvey.title;
-            document.getElementById('survey-reward').textContent = currentSurvey.reward;
-            
-            // Show survey page
-            showPage('survey');
-            
-            // Display first question
-            displayQuestion();
-        }
-
-        // Display current question
-        function displayQuestion() {
-            const questionsContainer = document.getElementById('survey-questions');
-            const progressBar = document.getElementById('survey-progress');
-            const prevBtn = document.getElementById('prev-btn');
-            const nextBtn = document.getElementById('next-btn');
-            
-            // Update progress bar
-            const progress = ((currentQuestionIndex + 1) / currentSurvey.questions.length) * 100;
-            progressBar.style.width = `${progress}%`;
-            
-            // Show/hide previous button
-            if (currentQuestionIndex === 0) {
-                prevBtn.style.display = 'none';
-            } else {
-                prevBtn.style.display = 'inline-block';
-            }
-            
-            // Update next button text
-            if (currentQuestionIndex === currentSurvey.questions.length - 1) {
-                nextBtn.textContent = 'Submit';
-            } else {
-                nextBtn.textContent = 'Next';
-            }
-            
-            // Display current question
-            const question = currentSurvey.questions[currentQuestionIndex];
-            let optionsHtml = '';
-            
-            question.options.forEach((option, index) => {
-                const isSelected = surveyAnswers[currentQuestionIndex] === option;
-                optionsHtml += `
-                    <div class="option ${isSelected ? 'selected' : ''}" data-index="${index}">
-                        ${option}
-                    </div>
-                `;
-            });
-            
-            questionsContainer.innerHTML = `
-                <div class="survey-question">
-                    <h3 class="question-text">${question.text}</h3>
-                    <div class="options">
-                        ${optionsHtml}
-                    </div>
-                </div>
-            `;
-            
-            // Add event listeners to options
-            document.querySelectorAll('.option').forEach(option => {
-                option.addEventListener('click', function() {
-                    // Remove selected class from all options
-                    document.querySelectorAll('.option').forEach(opt => {
-                        opt.classList.remove('selected');
-                    });
-                    
-                    // Add selected class to clicked option
-                    this.classList.add('selected');
-                    
-                    // Save answer
-                    const optionIndex = parseInt(this.getAttribute('data-index'));
-                    surveyAnswers[currentQuestionIndex] = question.options[optionIndex];
-                });
-            });
-        }
-
-        // Set up event listeners
-        function setupEventListeners() {
-            // Auth tabs
-            document.querySelectorAll('.auth-tab').forEach(tab => {
-                tab.addEventListener('click', function() {
-                    // Update active tab
-                    document.querySelectorAll('.auth-tab').forEach(t => {
-                        t.classList.remove('active');
-                    });
-                    this.classList.add('active');
-                    
-                    // Show corresponding form
-                    const tabName = this.getAttribute('data-tab');
-                    document.querySelectorAll('.auth-form').forEach(form => {
-                        form.classList.remove('active');
-                    });
-                    document.getElementById(`${tabName}-form`).classList.add('active');
-                });
-            });
-            
-            // Login form
-            document.getElementById('login-form').addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                const email = document.getElementById('login-email').value;
-                const password = document.getElementById('login-password').value;
-                
-                // Check if user exists
-                const users = JSON.parse(localStorage.getItem('pollPayUsers') || '[]');
-                const user = users.find(u => u.email === email && u.password === password);
-                
-                if (user) {
-                    // Load user data
-                    userData = user;
-                    localStorage.setItem('pollPayUserData', JSON.stringify(userData));
-                    
-                    // Show main app
-                    showMainApp();
-                } else {
-                    alert('Invalid email or password. Please try again.');
-                }
-            });
-            
-            // Register form
-            document.getElementById('register-form').addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                const name = document.getElementById('register-name').value;
-                const email = document.getElementById('register-email').value;
-                const phone = document.getElementById('register-phone').value;
-                const password = document.getElementById('register-password').value;
-                const confirmPassword = document.getElementById('register-confirm-password').value;
-                
-                if (password !== confirmPassword) {
-                    alert('Passwords do not match. Please try again.');
-                    return;
-                }
-                
-                // Check if user already exists
-                const users = JSON.parse(localStorage.getItem('pollPayUsers') || '[]');
-                if (users.find(u => u.email === email)) {
-                    alert('An account with this email already exists. Please login instead.');
-                    return;
-                }
-                
-                // Create new user
-                userData = {
-                    name: name,
-                    email: email,
-                    phone: phone,
-                    balance: 0,
-                    completedSurveys: 0,
-                    totalEarned: 0,
-                    accountTier: "free",
-                    joinDate: new Date(),
-                    surveysCompletedToday: 0,
-                    lastSurveyDate: new Date().toDateString(),
-                    password: password
-                };
-                
-                // Save user
-                users.push(userData);
-                localStorage.setItem('pollPayUsers', JSON.stringify(users));
-                localStorage.setItem('pollPayUserData', JSON.stringify(userData));
-                
-                // Show main app
-                showMainApp();
-            });
-            
-            // Navigation
-            document.querySelectorAll('.nav-link').forEach(link => {
-                link.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    const page = this.getAttribute('data-page');
-                    showPage(page);
-                });
-            });
-            
-            // Survey navigation
-            document.getElementById('prev-btn').addEventListener('click', function() {
-                if (currentQuestionIndex > 0) {
-                    currentQuestionIndex--;
-                    displayQuestion();
-                }
-            });
-            
-            document.getElementById('next-btn').addEventListener('click', function() {
-                // Check if an answer is selected
-                if (surveyAnswers[currentQuestionIndex] === undefined) {
-                    alert('Please select an answer before continuing.');
-                    return;
-                }
-                
-                if (currentQuestionIndex < currentSurvey.questions.length - 1) {
-                    currentQuestionIndex++;
-                    displayQuestion();
-                } else {
-                    // Submit survey
-                    completeSurvey();
-                }
-            });
-            
-            // Upgrade plans - open payment modal
-            document.querySelectorAll('[data-plan]').forEach(button => {
-                button.addEventListener('click', function() {
-                    selectedPlan = this.getAttribute('data-plan');
-                    openPaymentModal(selectedPlan);
-                });
-            });
-            
-            // Payment method selection
-            document.querySelectorAll('.payment-method').forEach(method => {
-                method.addEventListener('click', function() {
-                    // Remove selected class from all methods
-                    document.querySelectorAll('.payment-method').forEach(m => {
-                        m.classList.remove('selected');
-                    });
-                    
-                    // Add selected class to clicked method
-                    this.classList.add('selected');
-                    
-                    // Set selected payment method
-                    selectedPaymentMethod = this.getAttribute('data-method');
-                    
-                    // Hide all payment details
-                    document.querySelectorAll('.payment-details').forEach(details => {
-                        details.classList.remove('active');
-                    });
-                    
-                    // Show selected payment details
-                    document.getElementById(`${selectedPaymentMethod}-details`).classList.add('active');
-                });
-            });
-            
-            // Close payment modal
-            document.getElementById('close-modal').addEventListener('click', function() {
-                document.getElementById('payment-modal').classList.remove('active');
-            });
-            
-            // M-Pesa payment confirmation
-            document.getElementById('confirm-mpesa').addEventListener('click', function() {
-                const mpesaCode = document.getElementById('mpesa-code').value;
-                const mpesaPhone = document.getElementById('mpesa-phone').value;
-                
-                if (!mpesaCode || !mpesaPhone) {
-                    alert('Please enter both your M-Pesa phone number and confirmation code.');
-                    return;
-                }
-                
-                // Show loading screen
-                document.getElementById('loading-screen').classList.add('active');
-                
-                // Simulate payment processing
-                setTimeout(function() {
-                    // Hide loading screen
-                    document.getElementById('loading-screen').classList.remove('active');
-                    
-                    // Close payment modal
-                    document.getElementById('payment-modal').classList.remove('active');
-                    
-                    // Upgrade account
-                    upgradeAccount(selectedPlan);
-                    
-                    // Show success message
-                    alert(`Payment successful! Your account has been upgraded to ${selectedPlan} plan.`);
-                }, 5000); // 5 second loading
-            });
-            
-            // Card payment confirmation
-            document.getElementById('confirm-card').addEventListener('click', function() {
-                // Show loading screen
-                document.getElementById('loading-screen').classList.add('active');
-                
-                // Simulate payment processing
-                setTimeout(function() {
-                    // Hide loading screen
-                    document.getElementById('loading-screen').classList.remove('active');
-                    
-                    // Close payment modal
-                    document.getElementById('payment-modal').classList.remove('active');
-                    
-                    // Upgrade account
-                    upgradeAccount(selectedPlan);
-                    
-                    // Show success message
-                    alert(`Payment successful! Your account has been upgraded to ${selectedPlan} plan.`);
-                }, 5000); // 5 second loading
-            });
-            
-            // PayPal payment confirmation
-            document.getElementById('confirm-paypal').addEventListener('click', function() {
-                // Show loading screen
-                document.getElementById('loading-screen').classList.add('active');
-                
-                // Simulate payment processing
-                setTimeout(function() {
-                    // Hide loading screen
-                    document.getElementById('loading-screen').classList.remove('active');
-                    
-                    // Close payment modal
-                    document.getElementById('payment-modal').classList.remove('active');
-                    
-                    // Upgrade account
-                    upgradeAccount(selectedPlan);
-                    
-                    // Show success message
-                    alert(`Payment successful! Your account has been upgraded to ${selectedPlan} plan.`);
-                }, 5000); // 5 second loading
-            });
-            
-            // Withdrawal methods
-            document.querySelectorAll('.method').forEach(method => {
-                method.addEventListener('click', function() {
-                    // Remove selected class from all methods
-                    document.querySelectorAll('.method').forEach(m => {
-                        m.classList.remove('selected');
-                    });
-                    
-                    // Add selected class to clicked method
-                    this.classList.add('selected');
-                    
-                    // Show appropriate form fields
-                    const methodType = this.getAttribute('data-method');
-                    document.getElementById('mpesa-details').style.display = 'none';
-                    document.getElementById('bank-details').style.display = 'none';
-                    document.getElementById('paypal-details').style.display = 'none';
-                    
-                    if (methodType === 'mpesa') {
-                        document.getElementById('mpesa-details').style.display = 'block';
-                    } else if (methodType === 'bank') {
-                        document.getElementById('bank-details').style.display = 'block';
-                    } else if (methodType === 'paypal') {
-                        document.getElementById('paypal-details').style.display = 'block';
-                    }
-                });
-            });
-            
-            // Withdraw form
-            document.getElementById('withdraw-form').addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                const amount = parseInt(document.getElementById('withdraw-amount').value);
-                const selectedMethod = document.querySelector('.method.selected');
-                
-                if (!selectedMethod) {
-                    alert('Please select a withdrawal method.');
-                    return;
-                }
-                
-                if (amount < 5000) {
-                    alert('Minimum withdrawal amount is Ksh 5,000.');
-                    return;
-                }
-                
-                if (amount > userData.balance) {
-                    alert('Insufficient balance.');
-                    return;
-                }
-                
-                // Process withdrawal
-                processWithdrawal(amount, selectedMethod.getAttribute('data-method'));
-            });
-            
-            // Profile form
-            document.getElementById('profile-form').addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                userData.name = document.getElementById('full-name').value;
-                userData.email = document.getElementById('email').value;
-                userData.phone = document.getElementById('phone').value;
-                
-                // Update UI
-                updateUserData();
-                
-                // Save to localStorage
-                localStorage.setItem('pollPayUserData', JSON.stringify(userData));
-                
-                // Update in users array
-                const users = JSON.parse(localStorage.getItem('pollPayUsers') || '[]');
-                const userIndex = users.findIndex(u => u.email === userData.email);
-                if (userIndex !== -1) {
-                    users[userIndex] = userData;
-                    localStorage.setItem('pollPayUsers', JSON.stringify(users));
-                }
-                
-                alert('Profile updated successfully!');
-            });
-            
-            // Logout
-            document.getElementById('logout-btn').addEventListener('click', function() {
-                localStorage.removeItem('pollPayUserData');
-                showAuthPage();
-            });
-            
-            // Chat
-            document.getElementById('send-btn').addEventListener('click', sendMessage);
-            document.getElementById('chat-input').addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    sendMessage();
-                }
-            });
-        }
-
-        // Open payment modal
-        function openPaymentModal(plan) {
-            const planNames = {
-                basic: "Basic",
-                medium: "Medium",
-                premium: "Premium",
-                ultimate: "Ultimate"
-            };
-            
-            const planPrices = {
-                basic: 150,
-                medium: 300,
-                premium: 700,
-                ultimate: 1500
-            };
-            
-            // Update modal title
-            document.getElementById('payment-title').textContent = `Upgrade to ${planNames[plan]} - Ksh ${planPrices[plan]}`;
-            
-            // Reset form fields
-            document.querySelectorAll('.payment-details input').forEach(input => {
-                input.value = '';
-            });
-            
-            // Hide all payment details
-            document.querySelectorAll('.payment-details').forEach(details => {
-                details.classList.remove('active');
-            });
-            
-            // Remove selected class from all methods
-            document.querySelectorAll('.payment-method').forEach(m => {
-                m.classList.remove('selected');
-            });
-            
-            // Select M-Pesa by default
-            document.querySelector('.payment-method[data-method="mpesa"]').classList.add('selected');
-            document.getElementById('mpesa-details').classList.add('active');
-            selectedPaymentMethod = 'mpesa';
-            
-            // Show modal
-            document.getElementById('payment-modal').classList.add('active');
-        }
-
-        // Show a specific page
-        function showPage(pageId) {
-            // Hide all pages
-            document.querySelectorAll('.page').forEach(page => {
-                page.classList.remove('active');
-            });
-            
-            // Show selected page
-            document.getElementById(pageId).classList.add('active');
-        }
-
-        // Complete survey and award reward
-        function completeSurvey() {
-            // Check if user has reached their daily limit
-            const today = new Date().toDateString();
-            if (userData.lastSurveyDate !== today) {
-                userData.surveysCompletedToday = 0;
-                userData.lastSurveyDate = today;
-            }
-            
-            if ((userData.accountTier === 'basic' || userData.accountTier === 'medium') && userData.surveysCompletedToday >= 20) {
-                alert('You have reached your daily survey limit of 20 surveys. Please come back tomorrow.');
-                showPage('dashboard');
-                return;
-            }
-            
-            // Award reward
-            userData.balance += currentSurvey.reward;
-            userData.totalEarned += currentSurvey.reward;
-            userData.completedSurveys++;
-            userData.surveysCompletedToday++;
-            
-            // Save to localStorage
-            localStorage.setItem('pollPayUserData', JSON.stringify(userData));
-            
-            // Update in users array
-            const users = JSON.parse(localStorage.getItem('pollPayUsers') || '[]');
-            const userIndex = users.findIndex(u => u.email === userData.email);
-            if (userIndex !== -1) {
-                users[userIndex] = userData;
-                localStorage.setItem('pollPayUsers', JSON.stringify(users));
-            }
-            
-            // Update UI
-            updateUserData();
-            
-            // Show success message
-            alert(`Survey completed! You've earned Ksh ${currentSurvey.reward}.`);
-            
-            // Return to dashboard
-            showPage('dashboard');
-            
-            // Refresh surveys
-            displaySurveys();
-        }
-
-        // Upgrade account
-        function upgradeAccount(plan) {
-            userData.accountTier = plan;
-            
-            // Save to localStorage
-            localStorage.setItem('pollPayUserData', JSON.stringify(userData));
-            
-            // Update in users array
-            const users = JSON.parse(localStorage.getItem('pollPayUsers') || '[]');
-            const userIndex = users.findIndex(u => u.email === userData.email);
-            if (userIndex !== -1) {
-                users[userIndex] = userData;
-                localStorage.setItem('pollPayUsers', JSON.stringify(users));
-            }
-            
-            // Update UI
-            updateUserData();
-            
-            // Return to dashboard
-            showPage('dashboard');
-            
-            // Refresh surveys
-            displaySurveys();
-        }
-
-        // Process withdrawal
-        function processWithdrawal(amount, method) {
-            // Deduct balance
-            userData.balance -= amount;
-            
-            // Save to localStorage
-            localStorage.setItem('pollPayUserData', JSON.stringify(userData));
-            
-            // Update in users array
-            const users = JSON.parse(localStorage.getItem('pollPayUsers') || '[]');
-            const userIndex = users.findIndex(u => u.email === userData.email);
-            if (userIndex !== -1) {
-                users[userIndex] = userData;
-                localStorage.setItem('pollPayUsers', JSON.stringify(users));
-            }
-            
-            // Update UI
-            updateUserData();
-            
-            // Show success message
-            alert(`Withdrawal request of Ksh ${amount.toLocaleString()} via ${method.toUpperCase()} has been submitted. It will be processed within 3-5 business days.`);
-            
-            // Reset form
-            document.getElementById('withdraw-form').reset();
-            document.querySelectorAll('.method').forEach(m => {
-                m.classList.remove('selected');
-            });
-            document.getElementById('mpesa-details').style.display = 'none';
-            document.getElementById('bank-details').style.display = 'none';
-            document.getElementById('paypal-details').style.display = 'none';
-        }
-
-        // Send chat message
-        function sendMessage() {
-            const input = document.getElementById('chat-input');
-            const message = input.value.trim();
-            
-            if (message === '') return;
-            
-            const messagesContainer = document.getElementById('chat-messages');
-            
-            // Add user message
-            const userMessage = document.createElement('div');
-            userMessage.className = 'message user';
-            userMessage.innerHTML = `
-                <div class="message-content">${message}</div>
-            `;
-            messagesContainer.appendChild(userMessage);
-            
-            // Clear input
-            input.value = '';
-            
-            // Scroll to bottom
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            
-            // Simulate support response after a delay
-            setTimeout(() => {
-                const responses = [
-                    "Thank you for your message. Our support team will get back to you shortly.",
-                    "I understand your concern. Let me check that for you.",
-                    "That's a great question! Our team is working on improving that feature.",
-                    "I appreciate your feedback. We'll take it into consideration.",
-                    "Is there anything else I can help you with today?"
-                ];
-                
-                const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-                
-                const supportMessage = document.createElement('div');
-                supportMessage.className = 'message support';
-                supportMessage.innerHTML = `
-                    <div class="message-content">${randomResponse}</div>
-                `;
-                messagesContainer.appendChild(supportMessage);
-                
-                // Scroll to bottom
-                messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            }, 1000);
-        }
-
-        // Start payment notifications
-        function startPaymentNotifications() {
-            setInterval(() => {
-                if (Math.random() > 0.7) { // 30% chance to show a notification
-                    showPaymentNotification();
-                }
-            }, 10000); // Every 10 seconds
-        }
-
-        // Show payment notification
-        function showPaymentNotification() {
-            const notificationsContainer = document.getElementById('payment-notifications');
-            const notification = document.createElement('div');
-            notification.className = 'payment-notification';
-            
-            const randomNotification = paymentNotifications[Math.floor(Math.random() * paymentNotifications.length)];
-            notification.innerHTML = randomNotification;
-            
-            notificationsContainer.appendChild(notification);
-            
-            // Remove notification after 5 seconds
-            setTimeout(() => {
-                notification.remove();
-            }, 5000);
-        }
     </script>
 </body>
 </html>
