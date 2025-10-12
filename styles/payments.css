@@ -1,0 +1,256 @@
+.upgrade-modal {
+    text-align: center;
+}
+
+.upgrade-icon {
+    font-size: 64px;
+    color: #FFD700;
+    margin-bottom: 20px;
+}
+
+.upgrade-title {
+    font-size: 28px;
+    margin-bottom: 15px;
+    color: #333;
+}
+
+.upgrade-text {
+    font-size: 16px;
+    margin-bottom: 25px;
+    color: #666;
+    line-height: 1.5;
+}
+
+.upgrade-features {
+    text-align: left;
+    margin-bottom: 30px;
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.upgrade-features li {
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+}
+
+.upgrade-features i {
+    color: #4CAF50;
+    margin-right: 10px;
+}
+
+.upgrade-button {
+    padding: 12px 30px;
+    background: linear-gradient(135deg, #FFD700, #FFA000);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(255, 215, 0, 0.3);
+}
+
+.upgrade-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(255, 215, 0, 0.4);
+}
+
+/* Payment Modal Styles */
+.payment-plans {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.payment-plan {
+    flex: 1;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.payment-plan:hover {
+    border-color: #3a86ff;
+    transform: translateY(-5px);
+}
+
+.payment-plan.selected {
+    border-color: #3a86ff;
+    background: #f0f8ff;
+}
+
+.plan-name {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: #333;
+}
+
+.plan-price {
+    font-size: 24px;
+    font-weight: bold;
+    color: #3a86ff;
+    margin-bottom: 15px;
+}
+
+.plan-features {
+    font-size: 14px;
+    color: #666;
+    text-align: left;
+}
+
+.plan-features li {
+    margin-bottom: 8px;
+}
+
+.till-number-container {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.till-label {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+.till-number {
+    font-size: 24px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.copy-button {
+    padding: 8px 15px;
+    background: #3a86ff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.copy-button:hover {
+    background: #2a75ef;
+}
+
+.mpesa-code-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 16px;
+    margin-bottom: 15px;
+}
+
+.submit-payment {
+    width: 100%;
+    padding: 12px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.submit-payment:hover {
+    background: #45a049;
+}
+
+.payment-steps {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.payment-steps::before {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #e0e0e0;
+    z-index: 1;
+}
+
+.payment-step {
+    text-align: center;
+    z-index: 2;
+    position: relative;
+    flex: 1;
+}
+
+.step-number {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #e0e0e0;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+    font-weight: bold;
+}
+
+.step-number.active {
+    background: #3a86ff;
+    color: white;
+}
+
+.step-label {
+    font-size: 14px;
+    color: #666;
+}
+
+.step-label.active {
+    color: #3a86ff;
+    font-weight: bold;
+}
+
+.payment-screen {
+    display: none;
+}
+
+.payment-screen.active {
+    display: block;
+}
+
+.success-screen {
+    text-align: center;
+    padding: 30px 0;
+}
+
+.success-icon {
+    font-size: 64px;
+    color: #4CAF50;
+    margin-bottom: 20px;
+}
+
+.success-message {
+    font-size: 24px;
+    margin-bottom: 15px;
+    color: #333;
+}
+
+@media (max-width: 600px) {
+    .payment-plans {
+        flex-direction: column;
+    }
+}
