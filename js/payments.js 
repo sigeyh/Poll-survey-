@@ -1,0 +1,82 @@
+// Payment-related functionality
+
+// Function to show upgrade modal
+function showUpgradeModal() {
+    // Reset to plan selection screen
+    showScreen(planSelectionScreen);
+    updatePaymentSteps(1);
+    upgradeModal.style.display = 'block';
+}
+
+// Function to activate premium account
+function activatePremium() {
+    isPremiumUser = true;
+    maxSurveysDisplay.textContent = 'Unlimited';
+    premiumBadge.style.display = 'inline-block';
+    
+    // Regenerate survey cards to unlock all surveys
+    generateSurveyCards();
+    
+    // Close upgrade modal
+    upgradeModal.style.display = 'none';
+    
+    // Show success message
+    alert(`Premium account activated! You now have unlimited access to all surveys.`);
+    
+    // Save state
+    saveState();
+}
+
+// Setup payment event listeners
+function setupPaymentListeners() {
+    // Payment plan selection
+    paymentPlans.forEach(plan => {
+        plan.addEventListener('click', function() {
+            // Remove selected class from all plans
+            paymentPlans.forEach(p => p.classList.remove('selected'));
+            // Add selected class to clicked plan
+            this.classList.add('selected');
+            selectedPlan = this.getAttribute('data-plan');
+        });
+    });
+    
+    // Select plan button
+    selectPlanButton.addEventListener('click', function() {
+        if (!selectedPlan) {
+            alert('Please select a plan to continue.');
+            return;
+        }
+        
+        // Update payment amount
+        paymentAmountDisplay.textContent = `Ksh ${planPrices[selectedPlan]}`;
+        
+        // Show payment screen
+        showScreen(paymentScreen);
+        updatePaymentSteps(2);
+    });
+    
+    // Copy Till number button
+    copyTillButton.addEventListener('click', copyTillNumber);
+    
+    // Submit payment button
+    submitPaymentButton.addEventListener('click', function() {
+        const mpesaCode = mpesaCodeInput.value.trim();
+        
+        if (!mpesaCode) {
+            alert('Please enter your M-Pesa transaction code.');
+            return;
+        }
+        
+        // In a real app, you would validate the code with your backend
+        // For this demo, we'll just simulate a successful payment
+        
+        // Show success screen
+        showScreen(successScreen);
+        updatePaymentSteps(3);
+    });
+    
+    // Finish payment button
+    finishPaymentButton.addEventListener('click', function() {
+        activatePremium();
+    });
+}
